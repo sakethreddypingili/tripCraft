@@ -1,6 +1,20 @@
-# TripCraft — AI Travel Engine & Visual Route Planner
+# 🧭 TripCraft — Next-Gen AI Travel Engine & Visual Route Planner
 
-TripCraft is an open-source, production-ready web application and AI travel engine designed to transform natural language user requests into structured, geographically sensible, and realistic trip itineraries. The application renders itineraries as interactive visual route maps, supports real-time dual-layer AI editing, and syncs seamlessly with Supabase PostgreSQL and local browser persistence layers.
+<p align="center">
+  <img src="public/favicon.svg" width="96" height="96" alt="TripCraft Logo" />
+</p>
+
+<p align="center">
+  <strong>An open-source, AI-powered travel planner engine that converts natural language requests into structured, geographically optimized, and realistic trip itineraries rendered as interactive visual route maps.</strong>
+</p>
+
+<p align="center">
+  <a href="https://Abhijeetbatchu.github.io/tripcraft/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-4f46e5?style=for-the-badge&logo=github" alt="Live Demo"></a>
+  <img src="https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react" alt="React 19">
+  <img src="https://img.shields.io/badge/Vite-8.1-646cff?style=for-the-badge&logo=vite" alt="Vite">
+  <img src="https://img.shields.io/badge/Supabase-Auth%20%26%20DB-3ecf8e?style=for-the-badge&logo=supabase" alt="Supabase">
+  <img src="https://img.shields.io/badge/Gemini%20AI-1.5%20Flash-4285f4?style=for-the-badge&logo=google" alt="Gemini AI">
+</p>
 
 ---
 
@@ -47,7 +61,7 @@ Traditional travel planning software is fragmented, prone to unreasonable geogra
 ### 2.1 AI Prompt Engine & Schema Validation
 The AI prompt engine (`src/services/aiEngine.js`) enforces strict structural validation on raw LLM responses.
 
-#### Required JSON Schema:
+#### Required JSON Schema Contract:
 ```json
 {
   "tripTitle": "String - Short, inspiring title (e.g., '4 Days in Tokyo')",
