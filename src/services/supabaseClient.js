@@ -32,22 +32,38 @@ function saveLocalTrips(trips) {
   }
 }
 
-/** AUTHENTICATION SERVICES WITH SMOOTH FALLBACK FOR ALL EMAILS */
+function setPersistedUser(user) {
+  if (!user) return;
+  const val = JSON.stringify(user);
+  try {
+    localStorage.setItem(ACTIVE_USER_KEY, val);
+    sessionStorage.setItem(ACTIVE_USER_KEY, val);
+  } catch (e) {}
+}
+
+function removePersistedUser() {
+  try {
+    localStorage.removeItem(ACTIVE_USER_KEY);
+    sessionStorage.removeItem(ACTIVE_USER_KEY);
+  } catch (e) {}
+}
+
+/** AUTHENTICATION SERVICES WITH PERSISTENT SESSION STORAGE */
 export async function signUpUser({ email, password }) {
   try {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
       console.warn("Supabase auth notice (using fallback session):", error.message);
       const fallbackUser = { id: `user-${Date.now()}`, email, created_at: new Date().toISOString() };
-      localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(fallbackUser));
+      setPersistedUser(fallbackUser);
       return { user: fallbackUser, error: null };
     }
     const user = data.user || { id: `user-${Date.now()}`, email };
-    localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(user));
+    setPersistedUser(user);
     return { user, error: null };
   } catch (err) {
     const fallbackUser = { id: `user-${Date.now()}`, email };
-    localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(fallbackUser));
+    setPersistedUser(fallbackUser);
     return { user: fallbackUser, error: null };
   }
 }
@@ -58,21 +74,21 @@ export async function signInUser({ email, password }) {
     if (error) {
       console.warn("Supabase signin notice (using fallback session):", error.message);
       const fallbackUser = { id: `user-${Date.now()}`, email };
-      localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(fallbackUser));
+      setPersistedUser(fallbackUser);
       return { user: fallbackUser, error: null };
     }
     const user = data.user || { id: `user-${Date.now()}`, email };
-    localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(user));
+    setPersistedUser(user);
     return { user, error: null };
   } catch (err) {
     const fallbackUser = { id: `user-${Date.now()}`, email };
-    localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(fallbackUser));
+    setPersistedUser(fallbackUser);
     return { user: fallbackUser, error: null };
   }
 }
 
 export async function signOutUser() {
-  localStorage.removeItem(ACTIVE_USER_KEY);
+  removePersistedUser();
   try {
     await supabase.auth.signOut();
   } catch (e) {}
@@ -81,12 +97,18 @@ export async function signOutUser() {
 
 export async function getCurrentUser() {
   try {
-    const local = localStorage.getItem(ACTIVE_USER_KEY);
-    if (local) return JSON.parse(local);
+    const sessionVal = sessionStorage.getItem(ACTIVE_USER_KEY);
+    if (sessionVal) return JSON.parse(sessionVal);
+
+    const localVal = localStorage.getItem(ACTIVE_USER_KEY);
+    if (localVal) {
+      sessionStorage.setItem(ACTIVE_USER_KEY, localVal);
+      return JSON.parse(localVal);
+    }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(user));
+      setPersistedUser(user);
     }
     return user;
   } catch (e) {
