@@ -48,7 +48,15 @@ function removePersistedUser() {
   } catch (e) {}
 }
 
-/** AUTHENTICATION SERVICES WITH PERSISTENT SESSION STORAGE */
+// Helper to race Supabase requests with a fast 2-second timeout
+function withTimeout(promise, ms = 2000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Supabase request timeout')), ms))
+  ]);
+}
+
+/** AUTHENTICATION SERVICES */
 export async function signUpUser({ email, password }) {
   try {
     const { data, error } = await supabase.auth.signUp({ email, password });
@@ -116,16 +124,18 @@ export async function getCurrentUser() {
   }
 }
 
-/** DATABASE SERVICES */
+/** DATABASE SERVICES WITH INSTANT TIMEOUT FALLBACK */
 export async function fetchTrips({ page = 1, limit = 6, search = '' } = {}) {
   let allTrips = [];
   let isFromSupabase = false;
 
   try {
-    const { data, error } = await supabase
+    const supabasePromise = supabase
       .from('trips')
       .select('*')
       .order('created_at', { ascending: false });
+
+    const { data, error } = await withTimeout(supabasePromise, 2000);
 
     if (!error && Array.isArray(data) && data.length > 0) {
       allTrips = data.map(item => ({
@@ -143,7 +153,7 @@ export async function fetchTrips({ page = 1, limit = 6, search = '' } = {}) {
       allTrips = getLocalTrips();
     }
   } catch (err) {
-    console.warn('Supabase fetch failed, falling back to local storage:', err.message);
+    console.warn('Supabase fetch timed out or failed, using local storage fallback:', err.message);
     allTrips = getLocalTrips();
   }
 
@@ -190,7 +200,7 @@ export async function saveTripToDatabase(tripData) {
   saveLocalTrips(updatedLocal);
 
   try {
-    const { error } = await supabase.from('trips').upsert({
+    const savePromise = supabase.from('trips').upsert({
       id: formattedTrip.id,
       trip_title: formattedTrip.tripTitle,
       destination: formattedTrip.destination,
@@ -200,9 +210,9 @@ export async function saveTripToDatabase(tripData) {
       created_at: formattedTrip.created_at,
       is_favorite: formattedTrip.is_favorite
     });
-    if (error) console.warn('Supabase save notice:', error.message);
+    await withTimeout(savePromise, 2000);
   } catch (err) {
-    console.warn('Supabase save failed:', err.message);
+    console.warn('Supabase save notice:', err.message);
   }
 
   return formattedTrip;
@@ -213,7 +223,7 @@ export async function deleteTripFromDatabase(id) {
   saveLocalTrips(localTrips);
 
   try {
-    await supabase.from('trips').delete().eq('id', id);
+    await withTimeout(supabase.from('trips').delete().eq('id', id), 2000);
   } catch (e) {
     // local fallback
   }
@@ -232,7 +242,7 @@ export async function toggleFavoriteTripInDatabase(id) {
   saveLocalTrips(updated);
 
   try {
-    await supabase.from('trips').update({ is_favorite: updatedFavState }).eq('id', id);
+    await withTimeout(supabase.from('trips').update({ is_favorite: updatedFavState }).eq('id', id), 2000);
   } catch (e) {
     // local fallback
   }
