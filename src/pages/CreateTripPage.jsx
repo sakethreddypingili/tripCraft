@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { generateItinerary } from '../services/aiEngine';
 import { saveTripToDatabase } from '../services/supabaseClient';
 import ItineraryView from '../components/ItineraryView';
-import { Sparkles, MapPin, Wand2, ArrowRight, CheckCircle, RefreshCw, Calendar, Edit3 } from 'lucide-react';
+import { Sparkles, MapPin, Wand2, ArrowRight, CheckCircle, RefreshCw, Calendar, Edit3, Lightbulb } from 'lucide-react';
 
 const SUGGESTED_DESTINATIONS = [
   { name: 'Tokyo, Japan', days: 4, prompt: '4 Days in Tokyo focusing on street food, historic shrines, pop culture, and teamLab' },
@@ -13,7 +13,7 @@ const SUGGESTED_DESTINATIONS = [
 
 const PREFERENCE_TAGS = ['Street Food', 'Historic Landmarks', 'Museums & Art', 'Scenic Parks', 'Nightlife', 'Hidden Gems', 'Relaxed Pace'];
 
-export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
+export default function CreateTripPage({ onTripSaved, onNavigateToHistory, onOpenJsonModal }) {
   const [destination, setDestination] = useState('');
   const [totalDays, setTotalDays] = useState(4);
   const [isCustomDays, setIsCustomDays] = useState(false);
@@ -63,7 +63,6 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
       });
       setGeneratedItinerary(result);
 
-      // Auto-save generated trip to Supabase
       await saveTripToDatabase(result);
       if (onTripSaved) onTripSaved(result);
     } catch (err) {
@@ -78,7 +77,7 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
       {!generatedItinerary ? (
         <div style={{ maxWidth: '920px', margin: '0 auto' }}>
           {/* Hero Heading */}
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -94,52 +93,57 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
             }}>
               <Wand2 size={16} /> AI Travel Itinerary Generator
             </div>
-            <h1 style={{ fontSize: '2.6rem', fontWeight: 800, color: '#0f172a', marginBottom: '10px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
+            <h1 style={{ fontSize: '2.4rem', fontWeight: 800, color: '#0f172a', marginBottom: '10px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
               Where Are You Traveling Next?
             </h1>
-            <p style={{ fontSize: '1.05rem', color: '#64748b', maxWidth: '650px', margin: '0 auto' }}>
-              Describe your dream trip or pick a preset. Our AI engine will build a realistic visual route map in seconds.
+            <p style={{ fontSize: '1rem', color: '#64748b', maxWidth: '650px', margin: '0 auto' }}>
+              Describe your dream trip or pick a suggested destination below. Our AI engine will build a realistic visual route map in seconds.
             </p>
           </div>
 
-          {/* Preset Quick Start Cards */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '14px',
-            marginBottom: '32px'
-          }}>
-            {SUGGESTED_DESTINATIONS.map((preset) => (
-              <button
-                key={preset.name}
-                type="button"
-                onClick={() => handleApplyPreset(preset)}
-                style={{
-                  background: '#ffffff',
-                  border: destination === preset.name ? '2px solid #4f46e5' : '1px solid #e2e8f0',
-                  borderRadius: '16px',
-                  padding: '16px 20px',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  boxShadow: destination === preset.name ? '0 6px 16px rgba(79, 70, 229, 0.15)' : '0 2px 8px rgba(15, 23, 42, 0.03)',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#4f46e5', marginBottom: '4px' }}>
-                  {preset.days} Days
-                </div>
-                <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-                  {preset.name}
-                </div>
-              </button>
-            ))}
+          {/* Suggested Destinations Section */}
+          <div style={{ marginBottom: '28px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.88rem', fontWeight: 700, color: '#475569', marginBottom: '12px' }}>
+              <Lightbulb size={16} color="#d97706" /> Suggested Destinations (Click to auto-fill)
+            </div>
+
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: '12px'
+            }}>
+              {SUGGESTED_DESTINATIONS.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() => handleApplyPreset(preset)}
+                  style={{
+                    background: destination === preset.name ? '#e0e7ff' : '#ffffff',
+                    border: destination === preset.name ? '2px solid #4338ca' : '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '14px 16px',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    boxShadow: destination === preset.name ? '0 4px 14px rgba(79, 70, 229, 0.15)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: destination === preset.name ? '#4338ca' : '#64748b', display: 'block', marginBottom: '2px' }}>
+                    {preset.days} Days • Preset
+                  </span>
+                  <span style={{ fontSize: '0.95rem', fontWeight: 800, color: destination === preset.name ? '#4338ca' : '#0f172a' }}>
+                    {preset.name}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Main Generator Form Card */}
           <div className="glass-panel" style={{
-            padding: '36px',
+            padding: '28px',
             background: '#ffffff',
-            borderRadius: '24px',
+            borderRadius: '20px',
             border: '1px solid #e2e8f0',
             boxShadow: '0 15px 40px -10px rgba(15, 23, 42, 0.08)'
           }}>
@@ -152,7 +156,7 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
                   borderRadius: '12px',
                   padding: '12px 16px',
                   fontSize: '0.88rem',
-                  marginBottom: '24px'
+                  marginBottom: '20px'
                 }}>
                   ⚠️ {errorMsg}
                 </div>
@@ -161,9 +165,9 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
               {/* Destination & Duration Inputs Row */}
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: '24px',
-                marginBottom: '24px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '20px',
+                marginBottom: '20px'
               }}>
                 {/* Destination Input */}
                 <div>
@@ -210,8 +214,7 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
                         type="button"
                         onClick={() => { setTotalDays(num); setIsCustomDays(false); }}
                         style={{
-                          flex: 1,
-                          minWidth: '38px',
+                          flex: '1 1 36px',
                           padding: '10px 0',
                           borderRadius: '10px',
                           fontSize: '0.88rem',
@@ -279,7 +282,7 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
               </div>
 
               {/* Preference Tags */}
-              <div style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: '#334155', marginBottom: '10px' }}>
                   Trip Style & Highlights
                 </label>
@@ -311,7 +314,7 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
               </div>
 
               {/* Custom Prompt Notes */}
-              <div style={{ marginBottom: '28px' }}>
+              <div style={{ marginBottom: '24px' }}>
                 <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
                   Custom Travel Notes or Specific Places (Optional)
                 </label>
@@ -388,6 +391,7 @@ export default function CreateTripPage({ onTripSaved, onNavigateToHistory }) {
           <ItineraryView
             itinerary={generatedItinerary}
             onBackToHistory={onNavigateToHistory}
+            onOpenJsonModal={onOpenJsonModal}
             onUpdateItinerary={(updated) => setGeneratedItinerary(updated)}
           />
         </div>

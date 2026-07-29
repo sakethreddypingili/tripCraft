@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import JourneyMapView from './JourneyMapView';
-import { Filter, Search, MapPin, Calendar, Download, ArrowLeft, Sparkles, RefreshCw, X } from 'lucide-react';
+import { Filter, Search, MapPin, Calendar, Download, ArrowLeft, Sparkles, RefreshCw, X, Code, FileJson } from 'lucide-react';
 import { refineWholeItineraryWithAI } from '../services/aiEngine';
 
-export default function ItineraryView({ itinerary, onUpdateItinerary, onBackToHistory }) {
+export default function ItineraryView({ itinerary, onUpdateItinerary, onBackToHistory, onOpenJsonModal }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showWholeAiBox, setShowWholeAiBox] = useState(false);
@@ -36,6 +36,33 @@ export default function ItineraryView({ itinerary, onUpdateItinerary, onBackToHi
     }
   };
 
+  const downloadJsonFile = () => {
+    const jsonString = JSON.stringify(itinerary, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${itinerary.destination.toLowerCase().replace(/\s+/g, '-')}-itinerary.json`;
+    link.click();
+  };
+
+  const exportAsText = () => {
+    let text = `${itinerary.tripTitle}\nDestination: ${itinerary.destination}\nSummary: ${itinerary.summary}\n\n`;
+    itinerary.days.forEach(d => {
+      text += `=== DAY ${d.dayNumber}: ${d.theme} ===\n`;
+      d.stops.forEach(s => {
+        text += `- [${s.timeOfDay} | ${s.duration}] ${s.title} (${s.category})\n  Location: ${s.location}\n  ${s.description}\n  Tip: ${s.tips}\n\n`;
+      });
+    });
+
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${itinerary.destination.toLowerCase().replace(/\s+/g, '-')}-itinerary.txt`;
+    link.click();
+  };
+
   // Filter stops if category or search query selected
   const filteredDays = itinerary.days.map(d => {
     let stops = d.stops;
@@ -65,23 +92,6 @@ export default function ItineraryView({ itinerary, onUpdateItinerary, onBackToHi
   });
 
   const categories = ['all', 'sightseeing', 'food', 'culture', 'outdoors', 'transit'];
-
-  const exportAsText = () => {
-    let text = `${itinerary.tripTitle}\nDestination: ${itinerary.destination}\nSummary: ${itinerary.summary}\n\n`;
-    itinerary.days.forEach(d => {
-      text += `=== DAY ${d.dayNumber}: ${d.theme} ===\n`;
-      d.stops.forEach(s => {
-        text += `- [${s.timeOfDay} | ${s.duration}] ${s.title} (${s.category})\n  Location: ${s.location}\n  ${s.description}\n  Tip: ${s.tips}\n\n`;
-      });
-    });
-
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${itinerary.destination.toLowerCase().replace(/\s+/g, '-')}-itinerary.txt`;
-    link.click();
-  };
 
   return (
     <div className="animate-fade-in pb-12">
@@ -115,10 +125,30 @@ export default function ItineraryView({ itinerary, onUpdateItinerary, onBackToHi
               <Sparkles size={16} /> Refine Whole Trip with AI
             </button>
 
+            {onOpenJsonModal && (
+              <button
+                onClick={onOpenJsonModal}
+                className="btn btn-secondary"
+                style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                title="View Schema JSON Payload"
+              >
+                <Code size={16} /> View Schema JSON
+              </button>
+            )}
+
+            <button
+              onClick={downloadJsonFile}
+              className="btn btn-secondary"
+              style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+              title="Download JSON Payload"
+            >
+              <FileJson size={16} /> Download JSON
+            </button>
+
             <button
               onClick={exportAsText}
               className="btn btn-secondary"
-              style={{ padding: '8px 18px', fontSize: '0.85rem' }}
+              style={{ padding: '8px 16px', fontSize: '0.85rem' }}
             >
               <Download size={16} /> Export Summary
             </button>

@@ -38,7 +38,6 @@ export default function App() {
   };
 
   const handleNavigate = (tab, mode = 'login') => {
-    // Route guard for protected views
     const protectedTabs = new Set(['dashboard', 'create', 'history', 'detail']);
     if (protectedTabs.has(tab) && !user) {
       setAuthMode(mode);
@@ -58,7 +57,7 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-app)' }}>
-      {/* Dynamic Header */}
+      {/* Header */}
       {activeTab === 'landing' || activeTab === 'auth' ? (
         <PublicHeader
           onNavigateToSignIn={() => handleNavigate('auth', 'login')}
@@ -74,8 +73,8 @@ export default function App() {
         />
       )}
 
-      {/* Main Page Area */}
-      <main style={{ maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '32px 24px', flex: 1 }}>
+      {/* Main Page Content */}
+      <main style={{ maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '24px 16px', flex: 1 }}>
         {activeTab === 'landing' && (
           <LandingPage
             onNavigateToCreate={() => handleNavigate('create')}
@@ -107,6 +106,7 @@ export default function App() {
           <CreateTripPage
             onTripSaved={() => {}}
             onNavigateToHistory={() => handleNavigate('history')}
+            onOpenJsonModal={() => setIsJsonModalOpen(true)}
           />
         )}
 
@@ -121,6 +121,7 @@ export default function App() {
           <ItineraryView
             itinerary={selectedTrip}
             onBackToHistory={() => handleNavigate('history')}
+            onOpenJsonModal={() => setIsJsonModalOpen(true)}
             onUpdateItinerary={async (updated) => {
               setSelectedTrip(updated);
               await saveTripToDatabase(updated);
@@ -139,7 +140,7 @@ export default function App() {
       {/* Footer */}
       <footer style={{
         borderTop: '1px solid #e2e8f0',
-        padding: '24px',
+        padding: '24px 16px',
         textAlign: 'center',
         background: '#ffffff',
         fontSize: '0.85rem',
